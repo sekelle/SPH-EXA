@@ -1,9 +1,8 @@
 function(cstone_add_test name)
   set(options "")
   set(one_value_args EXECUTABLE RANKS)
-  set(multi_value_args ARGS)
   cmake_parse_arguments(
-    ARG "${options}" "${one_value_args}" "${multi_value_args}" ${ARGN}
+    ARG "${options}" "${one_value_args}" "" ${ARGN}
   )
 
   if(NOT ARG_RANKS)
@@ -11,22 +10,15 @@ function(cstone_add_test name)
   endif()
 
   if(NOT ARG_EXECUTABLE)
-    set(ARG_EXECUTABLE ${name})
+    message(FATAL_ERROR "cstone_add_test: EXECUTABLE required")
   endif()
 
-  if(TARGET ${ARG_EXECUTABLE}_test)
-    set(_exe "$<TARGET_FILE:${ARG_EXECUTABLE}_test>")
-  elseif(TARGET ${ARG_EXECUTABLE})
-    set(_exe "$<TARGET_FILE:${ARG_EXECUTABLE}>")
-  else()
-    set(_exe "${ARG_EXECUTABLE}")
+  if(NOT TARGET ${ARG_EXECUTABLE})
+    message(FATAL_ERROR "cstone_add_test: EXECUTABLE '${ARG_EXECUTABLE}' is not a target")
   endif()
 
-  set(args "${ARG_UNPARSED_ARGUMENTS}" ${args})
-
-  set(_script_location ${PROJECT_BINARY_DIR})
-
-  set(cmd ${_exe})
+  # $<TARGET_FILE:...> because add_test only auto-substitutes targets in the first COMMAND position, which mpiexec (below) displaces
+  set(cmd "$<TARGET_FILE:${ARG_EXECUTABLE}>")
 
   separate_arguments(_preflags UNIX_COMMAND "${MPIEXEC_PREFLAGS}")
   if(ARG_RANKS GREATER 1)
@@ -35,5 +27,5 @@ function(cstone_add_test name)
     )
   endif()
 
-  add_test(NAME "${name}" COMMAND ${cmd} ${args})
+  add_test(NAME "${name}" COMMAND ${cmd})
 endfunction()
